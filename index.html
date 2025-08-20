@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Estratégico: Análise de Risco Sacado</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: A thematic, single-page dashboard structure was chosen to provide a holistic and non-linear user experience for a fund manager. The flow guides the user from a high-level overview ('Painel de Controle') to the core mechanics ('Como Funciona'), then explores the different 'Modalidades e Fluxos' with interactive tabs. It continues to 'Oportunidades de Mercado' with data visualizations, delves into 'Gestão de Riscos' with a case study and an interactive checklist, and concludes with the 'Cenário Estratégico' and actionable 'Recomendações'. This structure is more intuitive than a linear report, allowing users to explore sections based on their immediate interests while building a comprehensive understanding. -->
+    <!-- Visualization & Content Choices: 
+        - Market Growth: Report Info -> Market size & CAGR. Goal -> Show change. Viz -> Line Chart. Interaction -> Hover tooltips. Justification -> Best for time-series data. Library -> Chart.js.
+        - Operation Mechanism: Report Info -> Roles of Sacado, Cedente, Financiador. Goal -> Explain a process. Viz -> Interactive HTML/CSS diagram. Interaction -> Click on participant to reveal details. Justification -> More engaging than static text. Method -> Vanilla JS + Tailwind.
+        - Operational Flows: Report Info -> Different asset types (NF, Card, Contract). Goal -> Compare processes. Viz -> Tabbed interface. Interaction -> Click tabs to switch content. Justification -> Organizes complex information cleanly. Method -> Vanilla JS.
+        - FIDC Ranking: Report Info -> Table of top FIDCs. Goal -> Organize/Compare. Viz -> Sortable HTML Table. Interaction -> Click header to sort. Justification -> Allows user-driven data analysis. Method -> Vanilla JS.
+        - Due Diligence: Report Info -> Key analysis indicators. Goal -> Inform/Organize. Viz -> Accordion component. Interaction -> Click to expand/collapse. Justification -> Manages information density. Method -> Vanilla JS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8;
+            color: #4A4A4A;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container { height: 400px; }
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #3B82F6;
+            border-bottom-color: #3B82F6;
+        }
+        .card {
+            background-color: #FFFFFF;
+            border: 1px solid #E5E7EB;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -2px rgb(0 0 0 / 0.07);
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .tab-button.active {
+            background-color: #3B82F6;
+            color: white;
+            border-color: #3B82F6;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-gray-800">Dashboard de Risco Sacado</h1>
+            <div class="hidden md:flex space-x-6">
+                <a href="#painel" class="nav-link text-gray-600 font-medium pb-1">Painel</a>
+                <a href="#mecanismo" class="nav-link text-gray-600 font-medium pb-1">Como Funciona</a>
+                <a href="#modalidades" class="nav-link text-gray-600 font-medium pb-1">Modalidades</a>
+                <a href="#oportunidades" class="nav-link text-gray-600 font-medium pb-1">Oportunidades</a>
+                <a href="#riscos" class="nav-link text-gray-600 font-medium pb-1">Riscos</a>
+                <a href="#recomendacoes" class="nav-link text-gray-600 font-medium pb-1">Recomendações</a>
+            </div>
+            <button id="mobile-menu-button" class="md:hidden text-gray-700 focus:outline-none">
+                <span class="text-2xl">&#9776;</span>
+            </button>
+        </nav>
+        <div id="mobile-menu" class="hidden md:hidden px-6 pb-4">
+            <a href="#painel" class="block py-2 nav-link text-gray-600">Painel</a>
+            <a href="#mecanismo" class="block py-2 nav-link text-gray-600">Como Funciona</a>
+            <a href="#modalidades" class="block py-2 nav-link text-gray-600">Modalidades</a>
+            <a href="#oportunidades" class="block py-2 nav-link text-gray-600">Oportunidades</a>
+            <a href="#riscos" class="block py-2 nav-link text-gray-600">Riscos</a>
+            <a href="#recomendacoes" class="block py-2 nav-link text-gray-600">Recomendações</a>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-6 py-12">
+
+        <section id="painel" class="text-center mb-20 scroll-mt-20">
+            <h2 class="text-4xl font-bold text-gray-800 mb-4">O Universo do Risco Sacado</h2>
+            <p class="max-w-3xl mx-auto text-lg text-gray-600 mb-10">
+                Uma análise interativa sobre o Risco Sacado (*Supply Chain Finance*), uma classe de ativos em ascensão. Explore os principais indicadores, entenda a dinâmica do mercado e descubra as oportunidades estratégicas para gestoras de recursos.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="card p-6 text-center">
+                    <h3 class="text-4xl font-bold text-blue-600 mb-2">US$ 1.19 Bi</h3>
+                    <p class="text-gray-600 font-medium">Projeção de Mercado (Brasil, 2030)</p>
+                </div>
+                <div class="card p-6 text-center">
+                    <h3 class="text-4xl font-bold text-blue-600 mb-2">12,4%</h3>
+                    <p class="text-gray-600 font-medium">Crescimento Anual (CAGR)</p>
+                </div>
+                <div class="card p-6 text-center">
+                    <h3 class="text-4xl font-bold text-blue-600 mb-2">FIDC</h3>
+                    <p class="text-gray-600 font-medium">Principal Veículo de Investimento</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="mecanismo" class="mb-20 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-4">Como Funciona a Operação</h2>
+            <p class="max-w-3xl mx-auto text-center text-lg text-gray-600 mb-12">
+                O Risco Sacado inverte a lógica do factoring. A operação é ancorada na solidez da empresa compradora (Sacado), garantindo taxas mais atrativas para o fornecedor (Cedente). Clique nos participantes para entender suas vantagens.
+            </p>
+            <div class="flex flex-col md:flex-row items-center justify-around space-y-8 md:space-y-0 md:space-x-8 mb-8">
+                <div id="actor-cedente" class="actor-card text-center cursor-pointer p-6 rounded-lg border-2 border-transparent w-full md:w-1/4">
+                    <div class="text-5xl mb-4">📦</div>
+                    <h3 class="text-xl font-semibold">1. Cedente (Fornecedor)</h3>
+                    <p class="text-gray-500">Emite a nota fiscal.</p>
+                </div>
+                <div class="text-4xl text-blue-500 font-mono hidden md:block">&rarr;</div>
+                <div class="text-4xl text-blue-500 font-mono md:hidden">&darr;</div>
+                <div id="actor-financiador" class="actor-card text-center cursor-pointer p-6 rounded-lg border-2 border-transparent w-full md:w-1/4">
+                    <div class="text-5xl mb-4">🏦</div>
+                    <h3 class="text-xl font-semibold">2. Financiador (Fundo/Banco)</h3>
+                    <p class="text-gray-500">Antecipa o pagamento.</p>
+                </div>
+                <div class="text-4xl text-blue-500 font-mono hidden md:block">&rarr;</div>
+                <div class="text-4xl text-blue-500 font-mono md:hidden">&darr;</div>
+                <div id="actor-sacado" class="actor-card text-center cursor-pointer p-6 rounded-lg border-2 border-transparent w-full md:w-1/4">
+                    <div class="text-5xl mb-4">🏢</div>
+                    <h3 class="text-xl font-semibold">3. Sacado (Comprador)</h3>
+                    <p class="text-gray-500">Paga no vencimento.</p>
+                </div>
+            </div>
+            <div id="actor-details" class="card p-8 min-h-[180px] flex items-center justify-center">
+                <p class="text-gray-600 text-center text-lg">Selecione um participante acima para ver os detalhes.</p>
+            </div>
+        </section>
+
+        <section id="modalidades" class="mb-20 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-4">Modalidades e Fluxos Operacionais</h2>
+            <p class="max-w-3xl mx-auto text-center text-lg text-gray-600 mb-12">
+                A estrutura da operação de Risco Sacado varia conforme o ativo que a lastreia. Explore os macrofluxos para cada modalidade, desde a transação B2B tradicional com notas fiscais até os recebíveis de cartão e contratos de longo prazo.
+            </p>
+            <div class="flex justify-center mb-8 space-x-2 md:space-x-4">
+                <button class="tab-button active text-sm md:text-base font-medium py-2 px-4 rounded-full border-2 border-gray-300" data-tab="nf">Nota Fiscal / Duplicata</button>
+                <button class="tab-button text-sm md:text-base font-medium py-2 px-4 rounded-full border-2 border-gray-300" data-tab="cartao">Cartão de Crédito</button>
+                <button class="tab-button text-sm md:text-base font-medium py-2 px-4 rounded-full border-2 border-gray-300" data-tab="contratos">Contratos</button>
+            </div>
+            <div class="card p-8">
+                <div id="tab-content-nf" class="tab-content">
+                    <h3 class="text-2xl font-semibold mb-4">Fluxo: Notas Fiscais e Duplicatas</h3>
+                    <ol class="list-decimal list-inside space-y-4 text-gray-600">
+                        <li><b>Emissão e Aceite:</b> O Fornecedor (Cedente) emite a NF-e ou duplicata para o Comprador (Sacado), que faz o aceite, reconhecendo a dívida.</li>
+                        <li><b>Oferta de Antecipação:</b> O Sacado, via plataforma, informa o Financiador (FIDC) sobre a nota e oferece a antecipação ao Cedente.</li>
+                        <li><b>Cessão e Pagamento:</b> O Cedente aceita os termos, cede a nota ao Financiador e recebe o pagamento antecipado com deságio.</li>
+                        <li><b>Liquidação Final:</b> Na data de vencimento, o Sacado paga o valor integral da nota diretamente ao Financiador.</li>
+                    </ol>
+                </div>
+                <div id="tab-content-cartao" class="tab-content hidden">
+                    <h3 class="text-2xl font-semibold mb-4">Fluxo: Recebíveis de Cartão de Crédito</h3>
+                    <ol class="list-decimal list-inside space-y-4 text-gray-600">
+                        <li><b>Transação Comercial:</b> O Varejista (Cedente) realiza uma venda a um cliente final via cartão de crédito.</li>
+                        <li><b>Registro e Trava:</b> A transação é registrada na adquirente. O Financiador (FIDC) estrutura uma "trava" sobre o fluxo de recebíveis na registradora.</li>
+                        <li><b>Antecipação e Cessão:</b> O Cedente solicita a antecipação ao FIDC, que tem a segurança da trava para realizar o pagamento.</li>
+                        <li><b>Liquidação pela Credenciadora:</b> A adquirente liquida a transação, e o pagamento é direcionado diretamente ao FIDC, encerrando a operação.</li>
+                    </ol>
+                </div>
+                <div id="tab-content-contratos" class="tab-content hidden">
+                    <h3 class="text-2xl font-semibold mb-4">Fluxo: Direitos de Contratos</h3>
+                    <ol class="list-decimal list-inside space-y-4 text-gray-600">
+                        <li><b>Contrato de Longo Prazo:</b> Um Devedor (Sacado) assina um contrato com pagamentos recorrentes com um Fornecedor (Cedente).</li>
+                        <li><b>Geração do Recebível:</b> O contrato gera direitos creditórios futuros, representando as parcelas a vencer.</li>
+                        <li><b>Cessão e Due Diligence:</b> O Cedente cede parcelas futuras ao Financiador, que realiza uma *due diligence* no contrato e no Sacado.</li>
+                        <li><b>Pagamento e Notificação:</b> O Financiador antecipa o valor e notifica o Sacado sobre a cessão, formalizando a troca de credor.</li>
+                        <li><b>Liquidação das Parcelas:</b> Nas datas de vencimento, o Sacado paga cada parcela diretamente ao Financiador.</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <section id="oportunidades" class="mb-20 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-4">Oportunidades de Mercado</h2>
+            <p class="max-w-3xl mx-auto text-center text-lg text-gray-600 mb-12">
+                O mercado brasileiro é dinâmico, com a participação de bancos, fintechs e gestoras. A sinergia entre tecnologia e mercado de capitais impulsiona o crescimento, como mostram as projeções e o ranking dos principais FIDCs.
+            </p>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="card p-8">
+                    <h3 class="text-2xl font-semibold text-center mb-6">Projeção de Crescimento do Mercado (Brasil)</h3>
+                    <div class="chart-container">
+                        <canvas id="marketGrowthChart"></canvas>
+                    </div>
+                </div>
+                <div class="card p-8">
+                    <h3 class="text-2xl font-semibold text-center mb-6">Ranking dos Maiores FIDCs (Exemplos)</h3>
+                    <div class="overflow-x-auto">
+                        <table id="fidcTable" class="w-full text-left">
+                            <thead>
+                                <tr class="border-b">
+                                    <th class="p-4 cursor-pointer">Pos.</th>
+                                    <th class="p-4 cursor-pointer">FIDC</th>
+                                    <th class="p-4 cursor-pointer" data-sort="pl">PL (R$) &#x2195;</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="riscos" class="mb-20 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-4">Gestão de Riscos e Due Diligence</h2>
+            <p class="max-w-3xl mx-auto text-center text-lg text-gray-600 mb-12">
+                A análise criteriosa é fundamental. O risco de crédito do sacado e o risco de concentração são os pontos centrais. Eventos como o caso Americanas reforçaram a importância da transparência, fortalecendo o papel dos FIDCs regulados.
+            </p>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="card p-8">
+                    <h3 class="text-2xl font-semibold mb-4">O Caso Americanas: Lições e Consequências</h3>
+                    <p class="text-gray-600 mb-4">A fraude contábil na Americanas expôs a vulnerabilidade de classificar dívidas de Risco Sacado incorretamente. O passivo não era com "fornecedores", mas sim uma dívida financeira com bancos.</p>
+                    <p class="text-gray-600 font-semibold bg-green-100 text-green-800 p-4 rounded-lg">
+                        <span class="font-bold">Efeito Positivo:</span> A crise aumentou a demanda por transparência, beneficiando os FIDCs, que são veículos regulados e auditados, tornando-os uma alternativa mais segura para a captação de recursos.
+                    </p>
+                </div>
+                <div class="card p-8">
+                    <h3 class="text-2xl font-semibold mb-4">Checklist Essencial de Due Diligence</h3>
+                    <div id="accordion">
+                        <div class="accordion-item border-b">
+                            <button class="accordion-header w-full text-left py-4 font-semibold text-lg flex justify-between items-center">
+                                Análise Financeira
+                                <span class="transform transition-transform duration-300">&#x25BC;</span>
+                            </button>
+                            <div class="accordion-content">
+                                <ul class="list-disc pl-5 py-4 space-y-2 text-gray-600">
+                                    <li><b>Margem EBITDA:</b> Avaliar a capacidade de geração de caixa operacional.</li>
+                                    <li><b>Alavancagem (Dívida Líquida/EBITDA):</b> Entender o nível de endividamento.</li>
+                                    <li><b>Fluxo de Caixa Operacional:</b> Verificar a capacidade de honrar compromissos.</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="accordion-item border-b">
+                            <button class="accordion-header w-full text-left py-4 font-semibold text-lg flex justify-between items-center">
+                                Análise Operacional e Legal
+                                <span class="transform transition-transform duration-300">&#x25BC;</span>
+                            </button>
+                            <div class="accordion-content">
+                                <ul class="list-disc pl-5 py-4 space-y-2 text-gray-600">
+                                    <li><b>Rastreabilidade dos Recebíveis:</b> Verificar a tecnologia para mitigar fraudes.</li>
+                                    <li><b>Solidez Contratual:</b> Revisar contratos de cessão para garantir segurança jurídica.</li>
+                                    <li><b>Reputação do Sacado:</b> Analisar a credibilidade e o histórico do pagador.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section id="cenario" class="mb-20 scroll-mt-20">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-4">Cenário Estratégico: Regulação e Tecnologia</h2>
+            <p class="max-w-3xl mx-auto text-center text-lg text-gray-600 mb-12">
+                O ambiente amadureceu com avanços regulatórios e inovações. Novas normas contábeis trazem transparência, decisões judiciais garantem segurança jurídica, e tecnologias como blockchain e tokenização prometem revolucionar o setor.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="card p-6">
+                    <div class="text-4xl mb-3">📄</div>
+                    <h3 class="text-xl font-semibold mb-2">Novas Normas Contábeis (IFRS)</h3>
+                    <p class="text-gray-600">Desde 2024, empresas são obrigadas a detalhar operações de Risco Sacado, aumentando a transparência e a confiabilidade dos balanços.</p>
+                </div>
+                <div class="card p-6">
+                    <div class="text-4xl mb-3">⚖️</div>
+                    <h3 class="text-xl font-semibold mb-2">Decisão do STF sobre IOF</h3>
+                    <p class="text-gray-600">A exclusão da cobrança de IOF, classificando a operação como cessão de crédito, trouxe clareza e segurança jurídica ao mercado.</p>
+                </div>
+                <div class="card p-6">
+                    <div class="text-4xl mb-3">🔗</div>
+                    <h3 class="text-xl font-semibold mb-2">Futuro: Blockchain e Tokenização</h3>
+                    <p class="text-gray-600">A tokenização de recebíveis (TIDCs) e o uso de blockchain prometem maior segurança, rastreabilidade, liquidez e eficiência para o mercado.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="recomendacoes" class="scroll-mt-20 bg-blue-600 text-white rounded-lg p-12">
+            <h2 class="text-3xl font-bold text-center mb-4">Recomendações Estratégicas para a Gestora</h2>
+            <p class="max-w-3xl mx-auto text-center text-lg text-blue-100 mb-12">
+                Para capitalizar as oportunidades, uma abordagem estruturada é essencial. O foco deve ser na mitigação de riscos, na formação de parcerias estratégicas e na adoção de tecnologia.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 text-center">
+                <div>
+                    <div class="bg-white text-blue-600 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4 text-3xl font-bold">1</div>
+                    <h3 class="text-xl font-semibold mb-2">Estruturar FIDCs Pulverizados</h3>
+                    <p class="text-blue-200">Priorizar a diversificação entre múltiplos sacados para mitigar o risco de concentração.</p>
+                </div>
+                <div>
+                    <div class="bg-white text-blue-600 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4 text-3xl font-bold">2</div>
+                    <h3 class="text-xl font-semibold mb-2">Formar Parcerias com Fintechs</h3>
+                    <p class="text-blue-200">Acessar um fluxo constante de ativos e utilizar tecnologia de ponta para automação e análise.</p>
+                </div>
+                <div>
+                    <div class="bg-white text-blue-600 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4 text-3xl font-bold">3</div>
+                    <h3 class="text-xl font-semibold mb-2">Desenvolver Due Diligence Robusto</h3>
+                    <p class="text-blue-200">Criar um processo metodológico rigoroso para a análise contínua dos sacados.</p>
+                </div>
+                <div>
+                    <div class="bg-white text-blue-600 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4 text-3xl font-bold">4</div>
+                    <h3 class="text-xl font-semibold mb-2">Adotar Novas Tecnologias</h3>
+                    <p class="text-blue-200">Explorar plataformas com infraestrutura de blockchain e tokenização para maior segurança.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-100 mt-20">
+        <div class="container mx-auto px-6 py-8 text-center text-gray-600">
+            <p>&copy; 2025 Análise de Mercado. Todos os direitos reservados.</p>
+            <p class="text-sm mt-2">Esta aplicação é uma representação interativa baseada no "Estudo Completo sobre Risco Sacado".</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const data = {
+                actors: {
+                    cedente: {
+                        title: 'Vantagens para o Cedente (Fornecedor)',
+                        points: [
+                            'Acesso rápido a capital de giro, aumentando a liquidez.',
+                            'Taxas de juros mais competitivas, baseadas no crédito do sacado.',
+                            'Liberação de capital para novos investimentos e crescimento.'
+                        ]
+                    },
+                    financiador: {
+                        title: 'Oportunidades para o Financiador (Gestora)',
+                        points: [
+                            'Aquisição de ativos de baixo risco, ancorados em grandes corporações.',
+                            'Rentabilidade potencialmente superior à renda fixa tradicional.',
+                            'Atuação em um mercado em crescimento com assimetria positiva de risco/retorno.'
+                        ]
+                    },
+                    sacado: {
+                        title: 'Benefícios para o Sacado (Comprador/Âncora)',
+                        points: [
+                            'Otimização do fluxo de caixa com extensão de prazos de pagamento.',
+                            'Fortalecimento da relação e poder de negociação com fornecedores.',
+                            'Eficiência operacional com a automação da gestão de pagamentos.'
+                        ]
+                    }
+                },
+                fidcs: [
+                    { pos: 1, name: 'CIELO EMISSORES II FIDC', pl: 4080000000 },
+                    { pos: 2, name: 'FIDC Acr BEM Bancos Emissores', pl: 3660000000 },
+                    { pos: 3, name: 'FIDC BV Auto I', pl: 3530000000 },
+                    { pos: 4, name: 'FIDC BB Claim NP', pl: 3460000000 },
+                    { pos: 5, name: 'FIDC Carnival NP', pl: 3050000000 },
+                    { pos: 6, name: 'FIDC Artesanal Master', pl: 2730000000 },
+                    { pos: 7, name: 'FIDC Cloudwalk A.I.', pl: 2690000000 },
+                    { pos: 8, name: 'HAVAN FIDC 1', pl: 2590000000 },
+                ]
+            };
+
+            const actorCards = document.querySelectorAll('.actor-card');
+            const detailsContainer = document.getElementById('actor-details');
+            actorCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    actorCards.forEach(c => c.classList.remove('border-blue-500', 'bg-blue-50'));
+                    card.classList.add('border-blue-500', 'bg-blue-50');
+                    const actorId = card.id.split('-')[1];
+                    const actorData = data.actors[actorId];
+                    detailsContainer.innerHTML = `
+                        <div class="text-left w-full">
+                            <h4 class="text-xl font-bold text-gray-800 mb-4">${actorData.title}</h4>
+                            <ul class="list-disc pl-5 space-y-2 text-gray-600">
+                                ${actorData.points.map(point => `<li>${point}</li>`).join('')}
+                            </ul>
+                        </div>`;
+                });
+            });
+
+            const tabButtons = document.querySelectorAll('.tab-button');
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    const tabId = button.dataset.tab;
+                    tabContents.forEach(content => {
+                        content.classList.add('hidden');
+                        if (content.id === `tab-content-${tabId}`) {
+                            content.classList.remove('hidden');
+                        }
+                    });
+                });
+            });
+
+            const marketGrowthCtx = document.getElementById('marketGrowthChart').getContext('2d');
+            new Chart(marketGrowthCtx, {
+                type: 'line',
+                data: {
+                    labels: ['2024', '2025', '2026', '2027', '2028', '2029', '2030'],
+                    datasets: [{
+                        label: 'Receita do Mercado (em US$ milhões)',
+                        data: [598.6, 672.8, 756.5, 850.7, 956.4, 1075.4, 1192.5],
+                        borderColor: '#3B82F6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: false } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            const fidcTableBody = document.querySelector('#fidcTable tbody');
+            let sortDirection = 'desc';
+            const renderFidcTable = (fidcData) => {
+                fidcTableBody.innerHTML = '';
+                fidcData.forEach(fidc => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b hover:bg-gray-50';
+                    row.innerHTML = `
+                        <td class="p-4 font-medium">${fidc.pos}</td>
+                        <td class="p-4">${fidc.name}</td>
+                        <td class="p-4">${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(fidc.pl)}</td>`;
+                    fidcTableBody.appendChild(row);
+                });
+            };
+            const sortFidcTable = () => {
+                const sortedData = [...data.fidcs].sort((a, b) => sortDirection === 'asc' ? a.pl - b.pl : b.pl - a.pl);
+                sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+                renderFidcTable(sortedData);
+            };
+            document.querySelector('[data-sort="pl"]').addEventListener('click', sortFidcTable);
+            renderFidcTable(data.fidcs);
+
+            document.querySelectorAll('.accordion-header').forEach(header => {
+                header.addEventListener('click', () => {
+                    const content = header.nextElementSibling;
+                    const icon = header.querySelector('span');
+                    const isOpen = content.style.maxHeight && content.style.maxHeight !== '0px';
+                    if (isOpen) {
+                        content.style.maxHeight = '0px';
+                        icon.style.transform = 'rotate(0deg)';
+                    } else {
+                        content.style.maxHeight = content.scrollHeight + 'px';
+                        icon.style.transform = 'rotate(180deg)';
+                    }
+                });
+            });
+            
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenuButton.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+            document.querySelectorAll('#mobile-menu a').forEach(link => {
+                link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+            });
+
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('section');
+            window.addEventListener('scroll', () => {
+                let current = '';
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop;
+                    if (pageYOffset >= sectionTop - 150) {
+                        current = section.getAttribute('id');
+                    }
+                });
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href').includes(current)) {
+                        link.classList.add('active');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
